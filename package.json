@@ -1,0 +1,12 @@
+{
+  "name": "testy-puppeteer",
+  "version": "1.0.0",
+  "scripts": {
+    "test:login": "node scenario1/login.test.js",
+    "test:shop": "node scenario2/shop.test.js",
+    "test:admin": "node scenario3/admin.test.js"
+  },
+  "dependencies": {
+    "puppeteer": "^26.0.0"
+  }
+}

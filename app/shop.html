@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Sklep komputerowy</title>
+  <style>
+    body { font-family: Arial; margin: 30px; background: #f4f4f4; }
+    .product, .cart, .order-form { background: white; padding: 15px; margin: 10px; border-radius: 8px; }
+    button { padding: 6px 12px; cursor: pointer; margin: 2px; }
+    input { padding: 8px; margin: 5px 0; display: block; width: 250px; }
+    #message { margin: 15px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <h1>Sklep komputerowy</h1>
+  <h2>Produkty</h2>
+
+  <div class="product" data-id="laptop">
+    <h3>Laptop</h3>
+    <p>Cena: <span class="price">3500</span> zł</p>
+    <button data-add="laptop">Dodaj do koszyka</button>
+  </div>
+
+  <div class="product" data-id="mouse">
+    <h3>Mysz komputerowa</h3>
+    <p>Cena: <span class="price">80</span> zł</p>
+    <button data-add="mouse">Dodaj do koszyka</button>
+  </div>
+
+  <div class="product" data-id="keyboard">
+    <h3>Klawiatura</h3>
+    <p>Cena: <span class="price">150</span> zł</p>
+    <button data-add="keyboard">Dodaj do koszyka</button>
+  </div>
+
+  <section class="cart">
+    <h2>Koszyk</h2>
+    <p>Liczba produktów: <span id="count">0</span></p>
+    <ul id="cartItems"></ul>
+
+    <div style="margin: 10px 0;">
+      <input type="text" id="promoCode" placeholder="Kod rabatowy (np. STUDENT10)">
+      <button id="applyPromo">Zastosuj kod</button>
+    </div>
+
+    <p>Suma: <strong id="total">0</strong> zł</p>
+    <button id="clear">Wyczyść koszyk</button>
+  </section>
+
+  <section class="order-form">
+    <h2>Dane klienta</h2>
+    <input type="text" id="clientName" placeholder="Imię">
+    <input type="text" id="clientSurname" placeholder="Nazwisko">
+    <input type="email" id="clientEmail" placeholder="E-mail">
+    <input type="text" id="clientAddress" placeholder="Adres">
+    <button id="checkout">Zamów</button>
+  </section>
+
+  <div id="message"></div>
+
+  <script>
+    const products = {
+      laptop: { name: "Laptop", price: 3500 },
+      mouse: { name: "Mysz komputerowa", price: 80 },
+      keyboard: { name: "Klawiatura", price: 150 }
+    };
+
+    let cart = {};
+    let discount = 0;
+
+    function renderCart() {
+      const list = document.getElementById("cartItems");
+      list.innerHTML = "";
+      let count = 0;
+      let total = 0;
+
+      for (const id in cart) {
+        const item = cart[id];
+        count += item.quantity;
+        total += item.price * item.quantity;
+
+        const li = document.createElement("li");
+        li.dataset.item = id;
+        li.textContent = `${item.name} x ${item.quantity} `;
+
+        const plus = document.createElement("button");
+        plus.textContent = "+";
+        plus.dataset.inc = id;
+
+        const minus = document.createElement("button");
+        minus.textContent = "-";
+        minus.dataset.dec = id;
+
+        const remove = document.createElement("button");
+        remove.textContent = "Usuń";
+        remove.dataset.remove = id;
+
+        li.appendChild(plus);
+        li.appendChild(minus);
+        li.appendChild(remove);
+        list.appendChild(li);
+      }
+
+      if (discount > 0) {
+        total = Math.round(total * (1 - discount));
+      }
+
+      document.getElementById("count").textContent = count;
+      document.getElementById("total").textContent = total;
+    }
+
+    document.querySelectorAll("[data-add]").forEach(button => {
+      button.addEventListener("click", () => {
+        const id = button.dataset.add;
+        const product = products[id];
+        if (!cart[id]) {
+          cart[id] = { ...product, quantity: 0 };
+        }
+        cart[id].quantity++;
+        renderCart();
+      });
+    });
+
+    document.getElementById("cartItems").addEventListener("click", event => {
+      const removeId = event.target.dataset.remove;
+      const incId = event.target.dataset.inc;
+      const decId = event.target.dataset.dec;
+
+      if (removeId) delete cart[removeId];
+      if (incId) cart[incId].quantity++;
+      if (decId) {
+        cart[decId].quantity--;
+        if (cart[decId].quantity <= 0) delete cart[decId];
+      }
+      renderCart();
+    });
+
+    document.getElementById("applyPromo").addEventListener("click", () => {
+      const code = document.getElementById("promoCode").value.trim();
+      const message = document.getElementById("message");
+      if (code === "STUDENT10") {
+        discount = 0.10;
+        message.style.color = "green";
+        message.textContent = "Kod STUDENT10 aktywny (-10%)";
+      } else {
+        discount = 0;
+        message.style.color = "red";
+        message.textContent = "Nieprawidłowy kod rabatowy";
+      }
+      renderCart();
+    });
+
+    document.getElementById("clear").addEventListener("click", () => {
+      cart = {};
+      discount = 0;
+      renderCart();
+    });
+
+    document.getElementById("checkout").addEventListener("click", () => {
+      const message = document.getElementById("message");
+      const name = document.getElementById("clientName").value.trim();
+      const surname = document.getElementById("clientSurname").value.trim();
+      const email = document.getElementById("clientEmail").value.trim();
+      const address = document.getElementById("clientAddress").value.trim();
+
+      if (Object.keys(cart).length === 0) {
+        message.style.color = "red";
+        message.textContent = "Koszyk jest pusty";
+        return;
+      }
+      if (!name || !surname || !email || !address) {
+        message.style.color = "red";
+        message.textContent = "Wypełnij wszystkie dane klienta";
+        return;
+      }
+      if (!email.includes("@") || !email.includes(".")) {
+        message.style.color = "red";
+        message.textContent = "Niepoprawny adres e-mail";
+        return;
+      }
+
+      message.style.color = "green";
+      message.textContent = "Zamówienie przyjęte";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+=== RAPORT TESTÓW: FORMULARZ LOGOWANIA ===
+TEST 1 (poprawne logowanie): PASS
+TEST 2 (błędne hasło): PASS
+TEST 3 (błędny login): PASS
+TEST 4 (pusty login): PASS
+TEST 5 (puste hasło): PASS
+TEST 6 (widoczność przycisku): PASS
+TEST 7 (typ pola hasła): PASS
+TEST 8 (odświeżenie i ponowne logowanie): PASS

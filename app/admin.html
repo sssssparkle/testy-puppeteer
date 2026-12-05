@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>Panel administratora</title>
+  <style>
+    body { font-family: Arial; margin: 30px; background: #f0f0f0; }
+    main { background: white; padding: 25px; border-radius: 10px; }
+    input, select, button { padding: 10px; margin: 5px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+    td, th { border: 1px solid #ccc; padding: 10px; text-align: left; }
+    th { background: #ddd; }
+    #message { margin-top: 15px; font-weight: bold; }
+    .pagination { margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Panel administratora</h1>
+    <h2>Dodaj / edytuj użytkownika</h2>
+
+    <form id="userForm" novalidate>
+      <input id="name" placeholder="Imię i nazwisko" required>
+      <input id="email" type="email" placeholder="Adres e-mail" required>
+      <select id="role">
+        <option value="Student">Student</option>
+        <option value="Administrator">Administrator</option>
+        <option value="Nauczyciel">Nauczyciel</option>
+      </select>
+      <button type="submit" id="save">Zapisz użytkownika</button>
+    </form>
+
+    <h2>Lista użytkowników</h2>
+    <input id="search" placeholder="Szukaj użytkownika">
+    <select id="roleFilter">
+      <option value="ALL">Wszystkie role</option>
+      <option value="Student">Student</option>
+      <option value="Administrator">Administrator</option>
+      <option value="Nauczyciel">Nauczyciel</option>
+    </select>
+
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Imię i nazwisko</th>
+          <th>E-mail</th>
+          <th>Rola</th>
+          <th>Akcje</th>
+        </tr>
+      </thead>
+      <tbody id="users"></tbody>
+    </table>
+
+    <div class="pagination">
+      <button id="prevPage">Poprzednia</button>
+      <span id="pageInfo">Strona 1</span>
+      <button id="nextPage">Następna</button>
+    </div>
+
+    <div id="message"></div>
+  </main>
+
+  <script>
+    let users = [];
+    let nextId = 1;
+    let editId = null;
+    let currentPage = 1;
+    const perPage = 10;
+
+    const form = document.getElementById('userForm');
+
+    function showMessage(text, isError = false) {
+      const msg = document.getElementById('message');
+      msg.style.color = isError ? 'red' : 'green';
+      msg.textContent = text;
+    }
+
+    function renderUsers() {
+      const filterText = document.getElementById('search').value.toLowerCase();
+      const roleFilter = document.getElementById('roleFilter').value;
+      const tbody = document.getElementById('users');
+      tbody.innerHTML = '';
+
+      const filtered = users.filter(user => {
+        const matchesName = user.name.toLowerCase().includes(filterText);
+        const matchesRole = roleFilter === 'ALL' || user.role === roleFilter;
+        return matchesName && matchesRole;
+      });
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      const start = (currentPage - 1) * perPage;
+      const pageItems = filtered.slice(start, start + perPage);
+
+      pageItems.forEach(user => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${user.id}</td>
+          <td></td>
+          <td></td>
+          <td></td>
+          <td>
+            <button data-edit="${user.id}">Edytuj</button>
+            <button data-delete="${user.id}">Usuń</button>
+          </td>
+        `;
+        tr.children[1].textContent = user.name;
+        tr.children[2].textContent = user.email;
+        tr.children[3].textContent = user.role;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('pageInfo').textContent = `Strona ${currentPage} z ${totalPages}`;
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+
+      const name = document.getElementById('name').value.trim();
+      const email = document.getElementById('email').value.trim();
+      const role = document.getElementById('role').value;
+
+      if (!name || !email) {
+        showMessage('Wypełnij wszystkie pola', true);
+        return;
+      }
+
+      if (!email.includes('@') || !email.includes('.')) {
+        showMessage('Niepoprawny adres e-mail', true);
+        return;
+      }
+
+      const duplicate = users.some(u => u.email.toLowerCase() === email.toLowerCase() && u.id !== editId);
+      if (duplicate) {
+        showMessage('Ten adres e-mail już istnieje', true);
+        return;
+      }
+
+      if (editId !== null) {
+        const user = users.find(u => u.id === editId);
+        user.name = name;
+        user.email = email;
+        user.role = role;
+        editId = null;
+        showMessage('Użytkownik zaktualizowany');
+      } else {
+        users.push({ id: nextId++, name, email, role });
+        showMessage('Użytkownik dodany');
+      }
+
+      form.reset();
+      renderUsers();
+    });
+
+    document.getElementById('users').addEventListener('click', function (event) {
+      const edit = event.target.dataset.edit;
+      const remove = event.target.dataset.delete;
+
+      if (edit) {
+        const user = users.find(u => u.id === Number(edit));
+        document.getElementById('name').value = user.name;
+        document.getElementById('email').value = user.email;
+        document.getElementById('role').value = user.role;
+        editId = user.id;
+      }
+
+      if (remove) {
+        if (confirm('Czy na pewno chcesz usunąć tego użytkownika?')) {
+          users = users.filter(u => u.id !== Number(remove));
+          renderUsers();
+          showMessage('Użytkownik usunięty');
+        }
+      }
+    });
+
+    document.getElementById('search').addEventListener('input', () => { currentPage = 1; renderUsers(); });
+    document.getElementById('roleFilter').addEventListener('change', () => { currentPage = 1; renderUsers(); });
+    document.getElementById('prevPage').addEventListener('click', () => { if (currentPage > 1) { currentPage--; renderUsers(); } });
+    document.getElementById('nextPage').addEventListener('click', () => { currentPage++; renderUsers(); });
+  </script>
+</body>
+</html>

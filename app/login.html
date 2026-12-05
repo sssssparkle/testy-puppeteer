@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <title>System logowania</title>
+  <style>
+    body { font-family: Arial; background: #eeeeee; padding: 50px; }
+    .login { background: white; padding: 25px; width: 300px; margin: auto; border-radius: 10px; }
+    input, button { display: block; width: 100%; padding: 10px; margin-top: 12px; box-sizing: border-box; }
+    button { background: #1976d2; color: white; border: none; cursor: pointer; }
+    #message { margin-top: 15px; }
+  </style>
+</head>
+<body>
+  <div class="login">
+    <h2>Logowanie</h2>
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Login">
+      <input type="password" id="password" placeholder="Hasło">
+      <button type="submit">Zaloguj</button>
+    </form>
+    <div id="message"></div>
+  </div>
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const login = document.getElementById("username").value;
+      const password = document.getElementById("password").value;
+      const message = document.getElementById("message");
+      if (login === "admin" && password === "12345") {
+        message.textContent = "Zalogowano poprawnie";
+        message.style.color = "green";
+      } else {
+        message.textContent = "Błędny login lub hasło";
+        message.style.color = "red";
+      }
+    });
+  </script>
+</body>
+</html>
